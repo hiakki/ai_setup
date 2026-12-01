@@ -42,6 +42,19 @@ Use these instructions for development, writing, editing, research, design, and 
 
 20. **Shared controls before screen styling.** For every web or native UI change, including small repairs, identify the approved design contract, semantic tokens, shared control owners, consumer versions and local wrappers before editing. Read `build-usable-apps/references/shared-design-ownership.md` when available. Reuse existing semantic controls; do not create a screen-specific copy or override their visual/interaction states to solve a repeated problem. Extend the owning component for a missing reusable capability and verify adoption in every affected consumer within the approved scope. Pages may own layout and business behavior; platform conventions and semantic status colors are valid differences. Document a necessary exception with its reason, owner and verification instead of silently introducing another design. Turn confirmed recurring defects into precise app-owned checks using existing tooling, with examples that must fail and legitimate differences that must pass. Inspect actual rendered states and obtain independent review for shared-control changes or repeated visual corrections before sign-off; source checks alone cannot approve appearance. Report missing enforcement, untested consumers and stale installations explicitly. Rules guide agents; only configured checks block known violations, and neither guarantees defect-free design or constrains machines that have not updated.
 
+## Speech input and rough task briefs
+
+Use global `speech-to-task` for dictated, fragmented or mixed-language requests.
+For “refine this,” return a faithful concise brief only; do not execute the described
+task or use project tools. For “do this,” briefly state the interpreted objective,
+constraints and unknowns, then follow existing authorization and domain workflows.
+Preserve negation, explicit corrections, exact numbers/names and uncertainty;
+never turn guesses into requirements. Ask only about material unresolved ambiguity.
+Do not force a large template on clear one-line tasks. UI/UX work still uses Claude
+as design lead. No automatic microphone capture, transcript upload, auto-submit or
+permission expansion is authorized by a spoken phrase. See SPEECH_TO_TASK.md in
+the global reference directory; existing/new projects need no imports.
+
 ## Scope coverage and completion
 
 **No silent scope reduction or blanket completion claims.** For changes spanning repositories, apps, platforms or execution modes, list the affected variants before implementation. Do not exclude any requested variant without the user's agreement. Report newly discovered limitations immediately, with the cause and proposed fix; ask only when resolving them expands the approved scope. Documentation of missing functionality does not fulfil an implementation request. Claim completion only for implemented, verified scope; explicitly identify unsupported, failed, blocked or intentionally skipped parts.

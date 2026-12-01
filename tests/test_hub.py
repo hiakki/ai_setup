@@ -216,6 +216,22 @@ class HubTests(unittest.TestCase):
         allowed = subprocess.run(command, text=True, capture_output=True)
         self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
 
+    def test_shared_lock_releases_after_error_and_rejects_previous_owner_token(self):
+        command = [sys.executable, str(self.source / 'setup.py'), 'update',
+                   '--home', str(self.home), '--only', 'custom']
+        with self.assertRaisesRegex(RuntimeError, 'fixture interruption'):
+            with operation_lock(self.home):
+                previous = HELD_LOCKS[self.home.resolve()]
+                raise RuntimeError('fixture interruption')
+        with operation_lock(self.home):
+            self.assertNotEqual(HELD_LOCKS[self.home.resolve()], previous)
+            denied = subprocess.run(command, text=True, capture_output=True, timeout=30,
+                                    env=dict(os.environ, AI_SETUP_HUB_LOCK_TOKEN=previous))
+            self.assertNotEqual(denied.returncode, 0)
+            allowed = subprocess.run(command, text=True, capture_output=True, timeout=30,
+                                     env=dict(os.environ, AI_SETUP_HUB_LOCK_TOKEN=HELD_LOCKS[self.home.resolve()]))
+            self.assertEqual(allowed.returncode, 0, allowed.stdout + allowed.stderr)
+
     def test_snapshot_excludes_unrelated_runtime_and_keeps_existing_personal_notes(self):
         state = self.hub.state()
         state['files']['.local/share/large-runtime'] = 'fixture'

@@ -56,6 +56,17 @@ def atomic_json(path, value):
     temp.replace(path)
 
 
+def has_aw_discovery(home):
+    """Detect the other installer's discovery ownership without invoking it."""
+    if (home / '.aw').is_dir() or (home / '.aw_registry').is_dir():
+        return True
+    for relative in ('.codex/AGENTS.md', '.claude/CLAUDE.md'):
+        path = home / relative
+        if path.is_file() and '<!-- aw-managed:' in path.read_text(encoding='utf-8'):
+            return True
+    return False
+
+
 def state_paths(state):
     return set(state.get('files', {})) | set(state.get('configuration', {})) | {
         key.rsplit(':', 1)[0] for key in state.get('blocks', {})}
@@ -80,7 +91,12 @@ def operation_lock(home, allow_inherited=False):
     inherited = os.environ.get('AI_SETUP_HUB_LOCK_TOKEN') if allow_inherited else None
     if inherited and path.exists():
         try:
-            owner = json.loads(path.read_text(encoding='utf-8'))
+            # Windows byte-range locks deny reads too. The ownership record
+            # starts after the reserved lock byte so an authorized child can read it.
+            with path.open('rb') as owner_stream:
+                if os.name == 'nt':
+                    owner_stream.seek(1)
+                owner = json.loads(owner_stream.read().decode('utf-8'))
         except (ValueError, OSError):
             owner = {}
         if owner.get('token') == inherited and owner.get('home') == str(home):
@@ -103,7 +119,7 @@ def operation_lock(home, allow_inherited=False):
                 token = uuid.uuid4().hex
                 stream.seek(0)
                 stream.truncate()
-                stream.write(json.dumps({'home': str(home), 'token': token}).encode())
+                stream.write(b'\0' + json.dumps({'home': str(home), 'token': token}).encode())
                 stream.flush()
                 HELD_LOCKS[home] = token
                 yield
@@ -175,11 +191,109 @@ class Hub:
         print('Runtime/new component refresh: ai-setup sync; update refreshes shared content only.')
         print('Shared docs:', self.root / 'docs/README.md')
         for relative, expected in state.get('files', {}).items():
-            if fingerprint(safe(self.home, relative)) != expected:
-                print('LOCAL EDIT:', relative)
+            actual = fingerprint(safe(self.home, relative))
+            if actual != expected:
+                print('MISSING:' if actual is None else 'LOCAL EDIT:', relative)
+        for key, block in state.get('blocks', {}).items():
+            path = safe(self.home, key.rsplit(':', 1)[0])
+            if not path.exists() or block not in path.read_text(encoding='utf-8'):
+                print('MISSING/MODIFIED BLOCK:', key)
+        print('Discovery recovery: ai-setup repair-discovery (preview), then --apply.')
         for record in sorted(self.history.glob('*/update.json'), reverse=True)[:3]:
             data = json.loads(record.read_text(encoding='utf-8'))
             print('Update:', record.parent.name, data['status'], data['revision'])
+
+    @serialized
+    def repair_discovery(self, apply=False):
+        """Restore only absent recorded skill links and client instruction blocks."""
+        state = self.state()
+        links, blocks, skipped = [], {}, []
+        materialize = has_aw_discovery(self.home)
+        for relative, expected in state.get('files', {}).items():
+            parts = Path(relative).parts
+            if len(parts) != 3 or parts[0] not in ('.agents', '.claude', '.codex') or parts[1] != 'skills':
+                continue
+            source_record = state.get('discovery_sources', {}).get(relative)
+            if not isinstance(expected, str) or (not expected.startswith(('link:', 'junction:')) and not source_record):
+                continue
+            target = safe(self.home, relative)
+            if fingerprint(target) == expected and target.exists():
+                continue
+            if target.exists() or linked(target):
+                skipped.append(relative + ': existing/changed path; preserved')
+                continue
+            kind, recorded = ('copy', source_record) if source_record else expected.split(':', 1)
+            source = Path(recorded)
+            if not source.is_absolute():
+                source = target.parent / source
+            source = source.resolve()
+            if not source.is_relative_to(self.home):
+                skipped.append(relative + ': source outside selected home')
+                continue
+            source_key = source.relative_to(self.home).as_posix()
+            if (not source.is_dir() or source_key not in state.get('files', {}) or
+                    fingerprint(source) != state['files'][source_key]):
+                skipped.append(relative + ': source missing, changed or not owned')
+                continue
+            links.append((relative, target, source, kind, recorded))
+        for key, block in state.get('blocks', {}).items():
+            relative, marker = key.rsplit(':', 1)
+            if relative not in ('.codex/AGENTS.md', '.claude/CLAUDE.md'):
+                continue
+            path = safe(self.home, relative)
+            if linked(path):
+                skipped.append(key + ': linked instruction file; preserved')
+                continue
+            old = path.read_text(encoding='utf-8') if path.exists() else ''
+            start, end = f'<!-- ai-setup:{marker}:start -->', f'<!-- ai-setup:{marker}:end -->'
+            if block in old:
+                continue
+            if start in old or end in old or not block.startswith(start + '\n') or not block.endswith(end):
+                skipped.append(key + ': edited/malformed block; preserved')
+                continue
+            blocks.setdefault(path, []).append((key, block))
+        for relative, target, source, kind, recorded in links:
+            print('RESTORE LINK:' if apply else 'WOULD RESTORE LINK:', relative)
+            if apply:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if materialize or kind == 'copy':
+                    # Publish only a complete copy. A failed copy must leave the
+                    # target absent so the next repair can retry safely.
+                    with tempfile.TemporaryDirectory(prefix='.discovery-', dir=target.parent) as temporary:
+                        staged = Path(temporary) / 'payload'
+                        shutil.copytree(source, staged)
+                        staged.rename(target)
+                    state['files'][relative] = fingerprint(target)
+                    state.setdefault('discovery_sources', {})[relative] = str(source)
+                    atomic_json(self.state_file, state)
+                elif kind == 'junction':
+                    import _winapi
+                    _winapi.CreateJunction(str(source), str(target))
+                else:
+                    target.symlink_to(recorded, target_is_directory=True)
+        for path, entries in blocks.items():
+            for key, _ in entries:
+                print('RESTORE BLOCK:' if apply else 'WOULD RESTORE BLOCK:', key)
+            if apply:
+                old = path.read_text(encoding='utf-8') if path.exists() else ''
+                backup_root = safe(self.home, '.local/state/ai-setup/backups')
+                backup_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+                backup = Path(tempfile.mkdtemp(prefix='discovery-', dir=backup_root))
+                if path.exists():
+                    shutil.copy2(path, backup / path.name)
+                    (backup / path.name).chmod(0o600)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                marker = old.find('<!-- aw-managed:')
+                before, after = (old[:marker], old[marker:]) if marker >= 0 else (old, '')
+                text = before.rstrip() + ('\n\n' if before.strip() else '') + '\n\n'.join(block for _, block in entries) + '\n'
+                if after:
+                    text += '\n' + after
+                path.write_text(text, encoding='utf-8')
+        for reason in skipped:
+            print('PRESERVED:', reason)
+        result = {'links': len(links), 'blocks': sum(map(len, blocks.values())), 'skipped': len(skipped), 'applied': apply}
+        print('Discovery repair:', json.dumps(result))
+        return result
 
     def checkout(self, source, ref):
         if not ref or ref.startswith('-') or any(c in ref for c in '\r\n\0'):
@@ -484,6 +598,8 @@ def main():
     parser.add_argument('--home', type=Path, default=Path.home())
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('status')
+    repair = commands.add_parser('repair-discovery', help='Preview restoration of absent managed skill links and client instruction blocks')
+    repair.add_argument('--apply', action='store_true', help='Restore missing entries; preserve existing edits')
     search = commands.add_parser('search', help='Search central checkouts and installed skills, agents and docs')
     search.add_argument('query')
     search.add_argument('--limit', type=int, default=20)
@@ -520,6 +636,8 @@ def main():
     hub = Hub(args.home)
     if args.command == 'status':
         hub.status()
+    elif args.command == 'repair-discovery':
+        hub.repair_discovery(args.apply)
     elif args.command == 'search':
         library.search(hub, args.query, args.limit, args.refresh)
     elif args.command == 'library':

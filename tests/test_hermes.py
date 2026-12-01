@@ -25,7 +25,7 @@ class HermesTests(unittest.TestCase):
 
     def test_default_install_and_all_dispatch_hermes_without_opt_in(self):
         expected = ['runtime', 'skills', 'agents', 'custom', 'blog', 'gstack',
-                    'integrations', 'graphify', 'context7', 'contextmode', 'quality', 'learning', 'agentreach', 'openrig', 'rules', 'figma', 'hermes', 'entire']
+                    'integrations', 'graphify', 'context7', 'contextmode', 'quality', 'ecc', 'learning', 'agentreach', 'openrig', 'rules', 'figma', 'hermes', 'entire']
         for arguments in ([], ['--only', 'all']):
             with self.subTest(arguments=arguments), ExitStack() as patches:
                 calls = []
@@ -43,6 +43,8 @@ class HermesTests(unittest.TestCase):
                         patches.enter_context(patch('contextmode_runtime.install', new=action))
                     elif name == 'quality':
                         patches.enter_context(patch('quality_runtime.install', new=action))
+                    elif name == 'ecc':
+                        patches.enter_context(patch('ecc_runtime.install', new=action))
                     elif name == 'learning':
                         patches.enter_context(patch('learning_runtime.install', new=action))
                     elif name == 'agentreach':

@@ -16,8 +16,8 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_COMPONENTS = ('runtime', 'skills', 'agents', 'custom', 'blog', 'gstack', 'integrations',
-                      'graphify', 'context7', 'contextmode', 'quality', 'learning', 'agentreach', 'openrig', 'rules', 'figma', 'hermes', 'entire', 'docs', 'hub')
-OPTIONAL_COMPONENTS = ('strix', 'skillui', 'hindsight', 'agentwiki')
+                      'graphify', 'context7', 'contextmode', 'quality', 'ecc', 'learning', 'agentreach', 'openrig', 'rules', 'figma', 'hermes', 'entire', 'docs', 'hub')
+OPTIONAL_COMPONENTS = ('strix', 'skillui', 'hindsight', 'agentwiki', 'obscura', 'voice')
 COMPONENTS = DEFAULT_COMPONENTS + OPTIONAL_COMPONENTS
 SHARED_COMPONENTS = ('skills', 'agents', 'custom', 'graphify', 'rules', 'docs', 'hub', 'hindsight')
 
@@ -251,6 +251,36 @@ class Installer:
 
     def link(self, target, source):
         self.safe(target)
+        from hub import has_aw_discovery
+        relative = target.relative_to(self.home).parts
+        if (len(relative) == 3 and relative[0] in ('.claude', '.codex') and
+                relative[1] == 'skills' and source.is_dir() and has_aw_discovery(self.home)):
+            # AW rebuilds all discovery symlinks, including links it does not own.
+            # Materialized managed copies survive that cleanup and refresh on sync.
+            self.owned(target)
+            previous_link = None
+            was_junction = getattr(target, 'is_junction', lambda: False)()
+            if is_link(target):
+                previous_link = str(target.resolve()) if was_junction else os.readlink(target)
+                if was_junction:
+                    target.rmdir()
+                else:
+                    target.unlink()
+            try:
+                self.copy_tree(source, target)
+            except (OSError, ValueError):
+                # Source validation or staging can fail after removing discovery.
+                # Restore the exact previous link without replacing a new path.
+                if previous_link is not None and not target.exists() and not is_link(target):
+                    if was_junction:
+                        import _winapi
+                        _winapi.CreateJunction(previous_link, str(target))
+                    else:
+                        target.symlink_to(previous_link, target_is_directory=True)
+                raise
+            self.state.setdefault('discovery_sources', {})[target.relative_to(self.home).as_posix()] = str(source.resolve())
+            self.save()
+            return
         if is_link(target) and target.resolve() == source.resolve():
             self.remember(target)
             return
@@ -265,8 +295,7 @@ class Installer:
         elif target.exists():
             # Another managed component may materialize the same discovery path.
             # Ownership was checked above; retain its contents before linking it.
-            backup = self.state_dir / 'backups' / str(time.time_ns()) / target.relative_to(self.home)
-            backup.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            backup = self.backup_destination(target)
             target.rename(backup)
         try:
             if self.windows:
@@ -297,8 +326,7 @@ class Installer:
             if transform:
                 transform(staged)
             if target.exists():
-                backup = self.state_dir / 'backups' / str(time.time_ns()) / target.name
-                backup.parent.mkdir(parents=True, exist_ok=True)
+                backup = self.backup_destination(target)
                 target.rename(backup)
             staged.rename(target)
         self.remember(target)
@@ -310,32 +338,48 @@ class Installer:
         old = path.read_text(encoding='utf-8') if path.exists() else ''
         start, end = f'<!-- ai-setup:{marker}:start -->', f'<!-- ai-setup:{marker}:end -->'
         block = start + '\n' + body.rstrip() + '\n' + end
+        key = path.relative_to(self.home).as_posix() + ':' + marker
+        current = None
         if start in old or end in old:
             if old.count(start) != 1 or old.count(end) != 1 or old.index(end) < old.index(start):
                 raise ValueError(f'Malformed managed block: {path}')
             current = old[old.index(start):old.index(end) + len(end)]
             if current != block:
-                key = path.relative_to(self.home).as_posix() + ':' + marker
                 if current != self.state.get('blocks', {}).get(key):
                     raise ValueError(f'Preserving changed managed block: {path}')
-                self.backup(path)
-                path.write_text(old.replace(current, block, 1), encoding='utf-8')
-                self.state['blocks'][key] = block
-                self.save()
+        boundary = old.find('<!-- aw-managed:')
+        if boundary >= 0 and (current is None or old.index(start) > boundary):
+            # AW regenerates its suffix. Preserve all other text while keeping
+            # our new or previously appended block in its retained prefix.
+            remaining = old.replace(current, '', 1) if current is not None else old
+            updated = remaining[:boundary] + block + '\n\n' + remaining[boundary:]
+        elif current is not None:
+            updated = old.replace(current, block, 1)
+        else:
+            updated = old.rstrip() + ('\n\n' if old else '') + block + '\n'
+        if updated == old:
             return
         self.backup(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(old.rstrip() + ('\n\n' if old else '') + block + '\n', encoding='utf-8')
-        self.state.setdefault('blocks', {})[path.relative_to(self.home).as_posix() + ':' + marker] = block
+        path.write_text(updated, encoding='utf-8')
+        self.state.setdefault('blocks', {})[key] = block
         self.save()
+
+    def backup_destination(self, path):
+        self.safe(path)
+        root = self.state_dir / 'backups'
+        root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        # Timestamp resolution varies by OS; allocate rather than guess uniqueness.
+        dest = Path(tempfile.mkdtemp(prefix='entry-', dir=root)) / path.relative_to(self.home)
+        dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        return dest
 
     def backup(self, path):
         self.safe(path)
         if is_link(path):
             raise ValueError(f'Refusing config symlink: {path}')
         if path.exists():
-            dest = self.state_dir / 'backups' / str(time.time_ns()) / path.relative_to(self.home)
-            dest.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            dest = self.backup_destination(path)
             shutil.copy2(path, dest)
             dest.chmod(0o600)
 
@@ -593,7 +637,7 @@ class Installer:
         if 'hermes' in checked:
             from hermes_runtime import verify
             verify(self)
-        for component in ('graphify', 'context7', 'contextmode', 'quality', 'learning', 'agentreach', 'openrig', 'strix', 'skillui', 'hindsight', 'agentwiki', 'entire'):
+        for component in ('graphify', 'context7', 'contextmode', 'quality', 'ecc', 'learning', 'agentreach', 'openrig', 'strix', 'skillui', 'hindsight', 'agentwiki', 'entire', 'obscura', 'voice'):
             if component in checked:
                 import importlib
                 importlib.import_module(component + '_runtime').verify(self)
@@ -685,7 +729,7 @@ def main():
             else:
                 from runtime import runtime, gstack, integrations, figma
             actions.update(runtime=runtime, gstack=gstack, integrations=integrations, figma=figma)
-        for component in ('graphify', 'context7', 'contextmode', 'quality', 'learning', 'agentreach', 'openrig', 'strix', 'skillui', 'hindsight', 'agentwiki', 'entire'):
+        for component in ('graphify', 'context7', 'contextmode', 'quality', 'ecc', 'learning', 'agentreach', 'openrig', 'strix', 'skillui', 'hindsight', 'agentwiki', 'entire', 'obscura', 'voice'):
             if component in selected:
                 import importlib
                 actions[component] = importlib.import_module(component + '_runtime').install

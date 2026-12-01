@@ -8,7 +8,7 @@ import sys
 import threading
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from setup import Installer, ROOT, command_args
+from setup import Installer, ROOT, command_args, fingerprint
 from agentreach_runtime import verify
 
 
@@ -76,7 +76,7 @@ def check(i):
         server.server_close()
         thread.join(timeout=5)
     skill = i.home / '.agents/skills/agent-reach'
-    assert (i.home / '.claude/skills/agent-reach').resolve() == skill.resolve()
+    assert fingerprint((i.home / '.claude/skills/agent-reach').resolve()) == fingerprint(skill.resolve())
     for name in ('SKILL.md', 'LICENSE', 'references/ai-setup.md', 'references/social.md'):
         assert (skill / name).is_file()
     report = {'status': 'passed', 'platform': sys.platform,

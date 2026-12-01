@@ -1,56 +1,55 @@
 {
   "schema": 1,
   "recorded": "2026-09-27",
+  "voice": {
+    "version": "0.10.2",
+    "provider": "https://github.com/cjpais/Handy",
+    "platforms": {
+      "macos-arm64": {"asset": "Handy_aarch64.app.tar.gz", "sha256": "6922992522e679257c43263b2950f2d985b9cab35b0de23b17340c46f67f631c"},
+      "macos-x64": {"asset": "Handy_x64.app.tar.gz", "sha256": "f9332f56e556ae5fe7817b87760dda5f0b0ba839561f9de16da42393d2ffc995"},
+      "windows-x64": {"asset": "Handy_0.10.2_x64_en-US.msi", "sha256": "7f42865ed359836a185ec4eabbea339bb7a54dcb1332ce6558e3781ce9927b29"},
+      "linux-x64": {"asset": "Handy_0.10.2_amd64.AppImage", "sha256": "17c5f1a4a33f9c4c5c234a084cc0aaf766f3a5b62662e02d70e51161800ace17"},
+      "linux-arm64": {"asset": "Handy_0.10.2_aarch64.AppImage", "sha256": "60e2b83bc02ae05e691bfae2d3cbf0b063fc64ff45ff6d212c0ca0a1ee134965"}
+    },
+    "model": {
+      "id": "handy-computer/Qwen3-ASR-1.7B-gguf/Qwen3-ASR-1.7B-Q8_0.gguf",
+      "filename": "Qwen3-ASR-1.7B-Q8_0.gguf",
+      "url": "https://huggingface.co/handy-computer/Qwen3-ASR-1.7B-gguf/resolve/92282af1610a2db19d66f2bef1e260f5deca782d/Qwen3-ASR-1.7B-Q8_0.gguf",
+      "size": 2185030624,
+      "sha256": "9a0d81792dfea2d5f278b8a63deb3ea6e02139ce42c2301f32ea19c4f77526b7"
+    }
+  },
+  "obscura": {
+    "version": "0.2.7",
+    "sha256": {
+      "aarch64-linux": "4ee0aeeb38fa8bb2cb004ba104abe1c79f1bdfd02f51672c694e8234a5ae0e5c",
+      "aarch64-macos": "fc7e73f23058f18d6d5be983d83b24ba374d12167677657a307a9476c0f5a7c1",
+      "x86_64-linux": "11b53d27cd743e00e196e216920e7f3f794cf378e3f1792b8d25d3beabaf9cad",
+      "x86_64-macos": "c47383e5b5551e09d2055ee7bdcce788af409fb4394e39bdaf179734df18e829",
+      "x86_64-windows": "be983b663552e11faf8c1e07696578bad622dbeb48afb9f59036032ca8e97fb3"
+    }
+  },
+  "ecc": {
+    "agentshield": {
+      "version": "1.6.0",
+      "integrity": "sha512-lpeHG96DtEn7ofq7Iiyvq29piQOwParaiZOdDB206i4ZeCL4yjwT6xN5BSGI4yhCEAN0eO0f9F9hxHLBuRqf/g=="
+    }
+  },
   "dotagents": {
     "version": "3.1.0"
   },
   "sources": [
     {
-      "id": "unslop",
-      "url": "https://github.com/heydamir/unslop.git",
-      "revision": "620163eedb3529d9cd23a3994ed8d287d06f760d",
-      "sparse": [
-        "skills/unslop"
-      ],
-      "skills": [
-        {
-          "path": "skills/unslop",
-          "name": "unslop",
-          "extra_files": {
-            "LICENSE": "LICENSE"
-          }
-        }
-      ]
+      "id": "obscura",
+      "url": "https://github.com/h4ckf0r0day/obscura.git",
+      "revision": "0ecc41770da5c5300227dd83a15bfa1e5100d5d4",
+      "sparse": ["skills/obscura"]
     },
     {
-      "id": "pixelfx",
-      "url": "https://github.com/patch-gg/pixelfx.git",
-      "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
-      "sparse": [
-        "skills/pixelfx",
-        "src",
-        "tools",
-        "docs"
-      ],
-      "skills": [
-        {
-          "path": "skills/pixelfx",
-          "name": "pixelfx",
-          "extra_files": {
-            "LICENSE": "LICENSE",
-            "NOTICE.md": "NOTICE.md",
-            "package.json": "package.json",
-            "src": "src",
-            "tools": "tools",
-            "docs": "docs"
-          },
-          "link_rewrites": {
-            "1. Work in a pixelfx checkout. If the working directory has no `tools/render.mjs`, clone one next to the\n   project: `git clone https://github.com/patch-gg/pixelfx`. No install step: the tools use only Node.": "1. The central installer supplies the pinned runtime beside this SKILL.md. Locate this skill under the user's `.agents/skills/pixelfx` directory (macOS/Linux/Windows); do not clone another copy per project. Run the tools with Node 18+ using absolute paths and `--out` pointing to an app-owned output directory. For new effects, copy the runtime into an authorized app-owned workspace first; never edit or generate records inside the managed global skill. No npm install is needed for rendering; gallery rebuilding is optional and needs upstream development dependencies.",
-            "2. Check it runs: `node tools/render.mjs fire/torch` writes `records/fire/torch/contact.png`.": "2. Check it runs from the skill directory: `node tools/render.mjs fire/torch --out <app-output-directory>` writes `<app-output-directory>/fire/torch/contact.png`. Only list/check and render with explicit `--out DIR` should use the managed global runtime directly. For ALL act, sheets, new, index, gallery-building or other writing tools below, first copy the runtime to an authorized app-owned workspace. At this pinned revision act --sheet ignores --out, act --out expects a FILE, and sheets has no --out support. Never run those writers inside the managed global skill.",
-            "Delete the drafts you didn't keep.": "Retain the drafts and selection rationale in the app's design record; do not delete candidates automatically."
-          }
-        }
-      ]
+      "id": "ecc-workflows",
+      "url": "https://github.com/affaan-m/ECC.git",
+      "revision": "90606c8315ee09cafc303515c5f33024db6b9882",
+      "sparse": ["commands", "skills/iterative-retrieval", "skills/security-scan"]
     },
     {
       "id": "agent-reach",
@@ -104,6 +103,28 @@
         "extra_files": {"LICENSE": "LICENSE"},
         "link_rewrites": {
           "${CLAUDE_PLUGIN_ROOT}/.claude/skills/ui-ux-pro-max": "${HOME}/.agents/skills/ui-ux-pro-max"
+        }
+      }]
+    },
+    {
+      "id": "unslop",
+      "url": "https://github.com/heydamir/unslop.git",
+      "revision": "620163eedb3529d9cd23a3994ed8d287d06f760d",
+      "sparse": ["skills/unslop"],
+      "skills": [{"path": "skills/unslop", "name": "unslop", "extra_files": {"LICENSE": "LICENSE"}}]
+    },
+    {
+      "id": "pixelfx",
+      "url": "https://github.com/patch-gg/pixelfx.git",
+      "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+      "sparse": ["skills/pixelfx", "src", "tools", "docs"],
+      "skills": [{
+        "path": "skills/pixelfx", "name": "pixelfx",
+        "extra_files": {"LICENSE": "LICENSE", "NOTICE.md": "NOTICE.md", "package.json": "package.json", "src": "src", "tools": "tools", "docs": "docs"},
+        "link_rewrites": {
+          "1. Work in a pixelfx checkout. If the working directory has no `tools/render.mjs`, clone one next to the\n   project: `git clone https://github.com/patch-gg/pixelfx`. No install step: the tools use only Node.": "1. The central installer supplies the pinned runtime beside this SKILL.md. Locate this skill under the user's `.agents/skills/pixelfx` directory (macOS/Linux/Windows); do not clone another copy per project. Run the tools with Node 18+ using absolute paths and `--out` pointing to an app-owned output directory. For new effects, copy the runtime into an authorized app-owned workspace first; never edit or generate records inside the managed global skill. No npm install is needed for rendering; gallery rebuilding is optional and needs upstream development dependencies.",
+          "2. Check it runs: `node tools/render.mjs fire/torch` writes `records/fire/torch/contact.png`.": "2. Check it runs from the skill directory: `node tools/render.mjs fire/torch --out <app-output-directory>` writes `<app-output-directory>/fire/torch/contact.png`. Only list/check and render with explicit `--out DIR` should use the managed global runtime directly. For ALL act, sheets, new, index, gallery-building or other writing tools below, first copy the runtime to an authorized app-owned workspace. At this pinned revision act --sheet ignores --out, act --out expects a FILE, and sheets has no --out support. Never run those writers inside the managed global skill.",
+          "Delete the drafts you didn't keep.": "Retain the drafts and selection rationale in the app's design record; do not delete candidates automatically."
         }
       }]
     },

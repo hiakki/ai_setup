@@ -56,7 +56,7 @@ class GraphifyTests(unittest.TestCase):
         with patch('graphify_runtime.run', side_effect=provider_run):
             install_skill(installer, [Path('/provider/python'), '-m', 'graphify'])
 
-        self.assertEqual(calls, [['/provider/python', '-m', 'graphify', 'install', '--platform', 'agents']])
+        self.assertEqual(calls, [[str(Path('/provider/python')), '-m', 'graphify', 'install', '--platform', 'agents']])
         skill = self.home / '.agents/skills/graphify'
         self.assertTrue((skill / 'SKILL.md').is_file())
         self.assertEqual((skill / 'references/extraction.md').read_text(), 'Provider reference\n')

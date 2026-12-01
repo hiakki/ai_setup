@@ -4,11 +4,19 @@ param(
     [ValidateSet('install', 'sync', 'plan', 'verify', 'update')][string]$Action = 'install',
     [string]$HomeDirectory = [Environment]::GetFolderPath('UserProfile'),
     # Defaults include Context7 and Hermes; opt in with -Only 'all,strix,skillui'.
+    # -Only 'all,obscura' adds web extraction; -Only obscura installs it alone.
+    # -Only voice installs pinned Handy + an offline multilingual model and ai-dictate.cmd.
+    # Speech-to-task guidance also ships with custom/rules; no WSL or cloud speech API.
+    # custom includes planning/debugging/design/review/release skills and scoped client routing.
+    # Obscura uses native Windows x64 binaries plus a global skill; no WSL or daemon.
     # Ponytail skills and the on-demand Graphify CLI are installed by default.
-    # Logo Design and all six Anti Slop skills use the shared pinned manifest.
+    # Unslop, Logo Design, PixelFX (including its Node runtime) and Anti Slop
+    # use the shared pinned skills manifest; no WSL or per-project copies.
     # Context Mode MCP (contextmode) is included too.
-    # learning installs native ai-learn.cmd and ai-collaborate.cmd; custom/rules install design guidance.
     # Quality CLIs and shared evaluation/testing guidance are included (quality).
+    # ECC (ecc) adds ai-config-audit.cmd and learning/retrieval skills without WSL or capture hooks.
+    # Learning (learning) adds native ai-learn.cmd for explicit agent evaluations and reviewed exports.
+    # ai-collaborate.cmd: Claude leads design through prose-only plans/reviews; Codex implements locally.
     # Agent Reach research CLI/skill and OpenCLI are included (agentreach); no social login.
     # OpenRig (openrig) installs ai-team.cmd for SSH to a macOS/Linux execution host; no WSL.
     # No API scans, Storybook servers, browser sessions or RTK hooks are started.

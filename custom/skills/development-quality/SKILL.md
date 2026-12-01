@@ -15,6 +15,7 @@ scans, spend on model calls, start services or modify other applications.
 | Create, improve, publish or retire reusable skills/roles/rules | [Reusable artifacts](references/reusable-artifacts.md); validate triggers, dependencies and actual behavior |
 | Diagnose an unconfirmed defect before repair | `evidence-led-debugging`; production incident causality uses `sre-incident-investigation` |
 | Coordinate substantial implementation, ownership or handoffs | `coordinated-delivery`; use the existing project record and relevant checks below |
+| AI client permissions, MCP and hook configuration audit | `ai-config-audit`; static findings require human/agent triage, not automatic fixes |
 | Evaluate a coding agent, skill or instruction change | [Agent evaluation](references/agent-evaluation.md), `promptfoo-evals`, `promptfoo-provider-setup` |
 | React/Next performance or reusable components | `vercel-react-best-practices`, `vercel-composition-patterns`; verify framework version in Context7 |
 | Accessible, responsive or visual UI checks | [Browser quality](references/browser-quality.md), `build-usable-apps` and the existing Playwright runner |

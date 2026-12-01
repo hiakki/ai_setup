@@ -36,8 +36,8 @@ class HindsightTests(unittest.TestCase):
         self.assertEqual(set(codex_entry), {'url', 'http_headers_helper'})
         self.assertEqual(codex_entry['url'], 'https://memory.example.test/mcp/shared/')
         helper_command = codex_entry['http_headers_helper']
-        self.assertIn('.local/share/ai-setup/mcp_headers.py', helper_command)
-        self.assertIn('.config/ai-setup/secrets.env', helper_command)
+        self.assertIn(str(self.home.resolve() / '.local/share/ai-setup/mcp_headers.py'), helper_command)
+        self.assertIn(str(self.home.resolve() / '.config/ai-setup/secrets.env'), helper_command)
         self.assertTrue((self.home / '.local/share/ai-setup/mcp_headers.py').is_file())
         self.assertEqual(json.loads(claude.read_text())['mcpServers']['hindsight'], {
             'type': 'http', 'url': 'https://memory.example.test/mcp/shared/',

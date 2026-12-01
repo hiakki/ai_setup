@@ -1,5 +1,6 @@
 import hashlib
 import io
+import os
 from pathlib import Path
 import sys
 import tarfile
@@ -84,6 +85,7 @@ class EntireRuntimeTests(unittest.TestCase):
         self.assertEqual([p.read_text() for p in launchers(self.installer)], ['old', 'old'])
         check.assert_not_called()
 
+    @unittest.skipIf(os.name == 'nt', 'POSIX shell fixture; native Entire CLI execution runs in shared-developer-knowledge CI')
     def test_install_rerun_and_verify_real_fixture(self):
         body = b'#!/bin/sh\ncase "$1" in --version) echo "entire 0.11.4";; --help) echo help;; *) exit 2;; esac\n'
         archive = self.archive(body)
@@ -93,6 +95,27 @@ class EntireRuntimeTests(unittest.TestCase):
             verify(self.installer)
         self.assertEqual(download.call_count, 1)
         self.assertEqual(self.installer.state['entire']['version'], '0.11.4')
+
+    def test_windows_archive_install_reinstall_and_verify_state(self):
+        self.installer.windows = True
+        archive = self.directory / 'release.zip'
+        with zipfile.ZipFile(archive, 'w') as bundle:
+            bundle.writestr('entire.exe', b'fixture cli')
+            bundle.writestr('git-remote-entire.exe', b'fixture helper')
+        self.installer.manifest['entire']['sha256']['windows-amd64'] = hashlib.sha256(archive.read_bytes()).hexdigest()
+        # Archive/state coverage only: the provider's real native executable is
+        # installed and exercised by shared-developer-knowledge CI on Windows.
+        with patch('entire_runtime.platform.machine', return_value='AMD64'), \
+                patch('entire_runtime.download', side_effect=lambda url, dst: dst.write_bytes(archive.read_bytes())) as download, \
+                patch('entire_runtime.check_cli'):
+            install(self.installer)
+            install(self.installer)
+            verify(self.installer)
+        self.assertEqual(download.call_count, 1)
+        binary, helper = launchers(self.installer)
+        self.assertEqual(binary.read_bytes(), b'fixture cli')
+        self.assertEqual(helper.read_bytes(), b'fixture helper')
+        self.assertEqual(self.installer.state['entire']['target'], 'windows-amd64')
 
 
 if __name__ == '__main__':

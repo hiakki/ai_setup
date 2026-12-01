@@ -5,10 +5,17 @@ fetch and apply the published full setup, including new default tools and previo
 installed optional components. `ai-setup update` remains a lighter shared-content
 refresh. See [machine setup and synchronization](docs/MACHINE_SYNC.md) for all
 platform commands, migration from older installers and verification limits.
+See the [Mac-to-laptop audit](docs/MACHINE_PARITY.md) for component coverage,
+organization-owned tools and recovery after another installer changes discovery.
 
 [Development quality](docs/DEVELOPMENT_QUALITY.md) adds shared React skills,
 agent evaluation, AST/API testing and optional profiling/output tools. Included
 in new installs; existing machines use `--only quality,docs` (`-Only` on Windows).
+
+[Selected ECC workflows](docs/ECC.md) add read-only AI-configuration audits,
+reviewed Git-history learning and targeted specialist context retrieval. Included
+in new installs; existing machines use `sync --only ecc` (`-Action sync -Only ecc`
+on Windows). No full ECC plugin, observation hooks or background learning.
 
 Recreate the documented Claude Code + Codex environment on another machine. Provider skills, agents, plugins, binaries, and runtimes are downloaded from their original publishers. This repository contains the installer, pinned source manifest, personal rules, adapters, tests, and local custom skills.
 
@@ -38,6 +45,13 @@ Maintain shared content once and reuse it across projects and machines with the
 installation, central updates, contributions and rollback. Existing installations
 can add it with `bash install.sh install --only custom,docs,hub` or
 `.\install.ps1 -Only 'custom,docs,hub'`.
+
+[Speech to task](docs/SPEECH_TO_TASK.md) adds optional local desktop dictation with
+`bash install.sh install --only voice` or `.\install.ps1 -Only voice`, then
+`ai-dictate`. Handy and its multilingual model come from pinned original-provider
+downloads. The global `speech-to-task` skill also works with native dictation or
+typed notes: **“Refine this”** produces a brief only; **“Do this”** follows normal
+authorized execution. Microphone/desktop permissions are a one-time user action.
 
 The [central authoring policy](config/CENTRAL_LIBRARY.md) requires agents to search before
 creating reusable AI skills, roles or learning docs. Application architecture and
@@ -187,7 +201,7 @@ ai-setup update                           # Fetch central revision; update insta
 ~/.local/share/ai-setup/venv/bin/python smoke.py  # Actual local graph/browser flows
 ```
 
-Default components: `runtime,skills,agents,custom,blog,gstack,integrations,graphify,context7,contextmode,quality,learning,agentreach,openrig,rules,figma,hermes,entire,docs,hub`.
+Default components: `runtime,skills,agents,custom,blog,gstack,integrations,graphify,context7,contextmode,quality,ecc,learning,agentreach,openrig,rules,figma,hermes,entire,docs,hub`.
 
 [`openrig`](docs/OPENRIG.md) supplies a central lead and 13 specialist roles through
 `ai-team`, reusing shared skills for existing and new projects. macOS/Linux run
@@ -195,10 +209,15 @@ teams locally; native Windows installs an SSH entrypoint to a macOS/Linux host,
 without WSL. Existing installations: `bash install.sh install --only openrig` or
 `.\install.ps1 -Only openrig`. No agents or daemon start during installation.
 Both entry points select `all` by default, using the shared default profile in
-`setup.py`. Optional components are `strix,skillui,hindsight,agentwiki`. Agent Wiki
+`setup.py`. Optional components are `strix,skillui,hindsight,agentwiki,obscura,voice`. Agent Wiki
 is added to `all` automatically when `AGENT_WIKI_TOKEN` or `AGENT_WIKI_API_KEY` is
 available in the process environment or `~/.config/ai-setup/secrets.env`; the other
 optional components remain explicit.
+[`obscura`](docs/OBSCURA.md) adds checksum-pinned web extraction and its upstream
+global skill for macOS, Linux and native Windows x64. Install with
+`bash install.sh install --only obscura` or `.\install.ps1 -Only obscura`; use
+`all,obscura` for a fresh full setup that includes it. Later full sync retains it.
+It runs on demand; Chromium remains the browser for UI and media/editor testing.
 Use `--only all,strix,skillui` or `-Only 'all,strix,skillui'` for the default profile plus both tools.
 Hermes provisions its own upstream runtime.
 [`agentreach`](docs/AGENT_REACH.md) installs the pinned Agent Reach research CLI,

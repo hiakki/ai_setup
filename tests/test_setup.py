@@ -59,6 +59,130 @@ class InstallerTests(unittest.TestCase):
         self.run_setup('plan')
         self.assertFalse(self.home.exists())
 
+    def test_merge_text_inserts_before_aw_boundary_and_survives_regeneration(self):
+        from setup import Installer
+        i = Installer(self.home, self.data)
+        path = self.home / '.codex/AGENTS.md'
+        path.parent.mkdir(parents=True)
+        boundary = '<!-- aw-managed: content below is regenerated -->'
+        prefix = '# Personal instructions\n\n'
+        suffix = boundary + '\nOld generated rules\n'
+        path.write_text(prefix + suffix)
+        i.merge_text(path, 'Shared instructions', 'fixture')
+        first = path.read_text()
+        self.assertTrue(first.startswith(prefix))
+        self.assertTrue(first.endswith(suffix))
+        self.assertLess(first.index('<!-- ai-setup:fixture:start -->'), first.index(boundary))
+        i.merge_text(path, 'Shared instructions', 'fixture')
+        self.assertEqual(path.read_text(), first)
+        # AW replaces only its generated suffix, keeping the custom prefix.
+        path.write_text(first[:first.index(boundary)] + boundary + '\nNew generated rules\n')
+        self.assertIn('Shared instructions', path.read_text())
+        regenerated = path.read_text()
+        i.merge_text(path, 'Shared instructions', 'fixture')
+        self.assertEqual(path.read_text(), regenerated)
+
+    def test_merge_text_relocates_existing_aw_suffix_block_and_preserves_other_text(self):
+        from setup import Installer
+        for replacement in ('Original instructions', 'Updated instructions'):
+            with self.subTest(replacement=replacement):
+                i = Installer(self.home, self.data)
+                path = self.home / '.claude/CLAUDE.md'
+                path.parent.mkdir(parents=True, exist_ok=True)
+                boundary = '<!-- aw-managed: generated section -->'
+                start, end = '<!-- ai-setup:fixture:start -->', '<!-- ai-setup:fixture:end -->'
+                original_block = start + '\nOriginal instructions\n' + end
+                old = '# Personal\n\n' + boundary + '\nGenerated before\n\n' + original_block + '\n\nGenerated after\n'
+                path.write_text(old)
+                key = '.claude/CLAUDE.md:fixture'
+                i.state.setdefault('blocks', {})[key] = original_block
+                i.save()
+                i.merge_text(path, replacement, 'fixture')
+                first = path.read_text()
+                new_block = start + '\n' + replacement + '\n' + end
+                self.assertLess(first.index(start), first.index(boundary))
+                self.assertEqual(first.replace(new_block + '\n\n', '', 1), old.replace(original_block, '', 1))
+                self.assertEqual(i.state['blocks'][key], new_block)
+                i.merge_text(path, replacement, 'fixture')
+                self.assertEqual(path.read_text(), first)
+
+    def test_merge_text_refuses_edited_block_below_aw_boundary(self):
+        from setup import Installer
+        i = Installer(self.home, self.data)
+        path = self.home / '.codex/AGENTS.md'
+        path.parent.mkdir(parents=True)
+        i.merge_text(path, 'Managed instructions', 'fixture')
+        edited = '<!-- aw-managed: generated section -->\n' + path.read_text().replace('Managed instructions', 'Personal edit')
+        path.write_text(edited)
+        with self.assertRaisesRegex(ValueError, 'Preserving changed managed block'):
+            i.merge_text(path, 'Updated instructions', 'fixture')
+        self.assertEqual(path.read_text(), edited)
+
+    def test_backups_preserve_same_named_targets_with_fixed_clock(self):
+        from unittest.mock import patch
+        from setup import Installer
+        i = Installer(self.home, self.data)
+        targets = [self.home / client / 'skills/example' for client in ('.agents', '.claude')]
+        with patch('setup.time.time_ns', return_value=1):
+            for target in targets:
+                i.copy_tree(self.source / 'skills/example', target)
+                i.copy_tree(self.source / 'skills/example', target)
+                i.copy_tree(self.source / 'skills/example', target)
+        backups = list((i.state_dir / 'backups').glob('*/.*/skills/example/SKILL.md'))
+        self.assertEqual(len(backups), 4)
+        self.assertTrue(all(p.read_bytes() == (self.source / 'skills/example/SKILL.md').read_bytes() for p in backups))
+
+    def test_aw_discovery_materializes_and_updates_owned_skills(self):
+        from setup import Installer, is_link
+        i = Installer(self.home, self.data)
+        (self.home / '.aw').mkdir(parents=True)
+        source = self.home / '.agents/skills/example'
+        target = self.home / '.claude/skills/example'
+        i.copy_tree(self.source / 'skills/example', source)
+        i.link(target, source)
+        self.assertFalse(is_link(target))
+        self.assertEqual((target / 'SKILL.md').read_bytes(), (source / 'SKILL.md').read_bytes())
+        (source / 'SKILL.md').write_text('Updated upstream guidance\n')
+        i.remember(source)
+        i.link(target, source)
+        self.assertEqual((target / 'SKILL.md').read_text(), 'Updated upstream guidance\n')
+        (target / 'SKILL.md').write_text('Personal edit\n')
+        with self.assertRaisesRegex(ValueError, 'Preserving unmanaged'):
+            i.link(target, source)
+
+    def test_aw_materialization_failure_restores_existing_managed_link(self):
+        from unittest.mock import patch
+        from setup import Installer, fingerprint, is_link
+        i = Installer(self.home, self.data)
+        source = self.home / '.agents/skills/example'
+        target = self.home / '.claude/skills/example'
+        i.copy_tree(self.source / 'skills/example', source)
+        i.link(target, source)
+        original = fingerprint(target)
+        before = i.state_file.read_bytes()
+        (self.home / '.aw').mkdir()
+
+        def interrupted_copy(source, target, **kwargs):
+            target = Path(target)
+            target.mkdir()
+            (target / 'partial').write_text('Incomplete copy\n')
+            raise OSError('fixture copy interrupted')
+
+        with patch('setup.shutil.copytree', side_effect=interrupted_copy):
+            with self.assertRaisesRegex(OSError, 'fixture copy interrupted'):
+                i.link(target, source)
+        self.assertTrue(is_link(target))
+        self.assertEqual(fingerprint(target), original)
+        self.assertEqual((target / 'SKILL.md').read_bytes(), (source / 'SKILL.md').read_bytes())
+        self.assertEqual(i.state_file.read_bytes(), before)
+        with patch.object(i, 'copy_tree', side_effect=ValueError('fixture source validation')):
+            with self.assertRaisesRegex(ValueError, 'fixture source validation'):
+                i.link(target, source)
+        self.assertEqual(fingerprint(target), original)
+        i.link(target, source)
+        self.assertFalse(is_link(target))
+        self.assertEqual((target / 'SKILL.md').read_bytes(), (source / 'SKILL.md').read_bytes())
+
     def test_link_replaces_owned_directory_with_backup_and_repeats(self):
         from setup import Installer, is_link
         i = Installer(self.home, self.data)

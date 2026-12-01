@@ -64,6 +64,12 @@ Private reusable material requires an authorized private destination.
 
 ## Minimum useful learning entry
 
+For a requested historical collection pass, use the shared `learning-from-git`
+skill and [selected ECC workflow](ECC.md). Inspect bounded commits together with
+actual diffs and owner evidence. Repetition is a candidate pattern, not proof of
+correctness; missing reasons or outcomes remain unknown. Review and generalize
+before central writing, and keep project-specific conventions with their app.
+
 Use these fields inside the existing case; they need not become separate files:
 
 - **Problem and context:** general trigger and material constraints; omit private

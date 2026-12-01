@@ -149,6 +149,21 @@ class LibraryTests(unittest.TestCase):
         self.git(self.project, 'commit', '-qm', 'Original succeeds')
         self.assertEqual((self.project / 'hook-result').read_text(), 'preserved')
 
+    def test_git_shell_discovery_covers_windows_hook_path_layouts(self):
+        root = self.root / 'Git with spaces'
+        shell = root / 'usr/bin/sh.exe'
+        shell.parent.mkdir(parents=True)
+        shell.write_bytes(b'fixture')
+        for relative in ('cmd/git.exe', 'bin/git.exe', 'mingw64/bin/git.exe'):
+            with self.subTest(relative=relative):
+                git = root / relative
+                git.parent.mkdir(parents=True, exist_ok=True)
+                git.write_bytes(b'fixture')
+                self.assertEqual(library.git_shell(git), shell)
+        shell.unlink()
+        with self.assertRaisesRegex(ValueError, 'Cannot locate Git for Windows shell'):
+            library.git_shell(root / 'mingw64/bin/git.exe')
+
     def test_hook_stdin_arguments_and_exit_code_are_preserved(self):
         hook = self.write('.git/hooks/pre-push', '#!/bin/sh\nprintf "%s\\n" "$@" > hook-args\ncat > hook-input\nexit 23\n')
         hook.chmod(0o755)

@@ -233,6 +233,17 @@ def remove_guard(hub):
     print('Restored previous global Git hook setting; dispatcher files retained.')
 
 
+def git_shell(git):
+    # Git prepends its own bin directory when invoking hooks, so PATH may find
+    # mingw64/bin/git.exe rather than the usual cmd/git.exe launcher.
+    for root in git.parents[:3]:
+        for relative in ('sh.exe', 'bin/sh.exe', 'usr/bin/sh.exe'):
+            shell = root / relative
+            if shell.is_file():
+                return shell
+    raise ValueError('Cannot locate Git for Windows shell to preserve the existing hook')
+
+
 def dispatch(hub, event, args):
     if event not in HOOKS:
         raise ValueError('Unknown Git hook')
@@ -259,11 +270,7 @@ def dispatch(hub, event, args):
             # Use Git's POSIX shell for native Windows hook/shebang semantics.
             # Passing positional arguments avoids interpolation and preserves stdin.
             git = Path(shutil.which('git') or 'git.exe').resolve()
-            candidates = (git.parent / 'sh.exe', git.parent.parent / 'bin/sh.exe',
-                          git.parent.parent / 'usr/bin/sh.exe')
-            shell = next((p for p in candidates if p.is_file()), None)
-            if shell is None:
-                raise ValueError('Cannot locate Git for Windows shell to preserve the existing hook')
+            shell = git_shell(git)
             command = [str(shell), '-c', 'exec "$@"', 'ai-setup-hook',
                        original.resolve().as_posix(), *args]
         # Unlike git hook run, direct execution inherits the original stdin.

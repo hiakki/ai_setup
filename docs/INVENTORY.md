@@ -6,14 +6,29 @@ The follow-up read of local skill-lock metadata and role names confirmed 35 CLI-
 
 ## Provider decisions
 
+The repository-owned `learning` component reuses the existing six-case agent
+grader and adds `ai-learn`, a global `verified-agent-learning` skill, explicit
+Claude/Codex or OpenAI-compatible drivers, and reviewed local dataset export.
+It downloads no model weights and vendors no external training framework. See
+[verified learning](VERIFIED_LEARNING.md) for limits and future self-hosting.
+
+The same component includes `ai-collaborate` and `cross-model-quality` for real
+project work: Codex owns source review and tests, while Claude supplies bounded
+prose-only outsider advice without repository sharing. Verified lessons remain
+in private central storage.
+See [cross-model quality](CROSS_MODEL_QUALITY.md) for sharing and client limits.
+
 | Source | Selection |
 | --- | --- |
+| `heydamir/unslop` | UI audit/refinement skill, references and optional snapshot/story scripts; CC BY attribution retained |
+| `patch-gg/pixelfx` | Pixel-art skill plus pinned Node runtime, effect library and authoring docs; optional FFmpeg only for video |
 | `vercel-labs/skills` | CLI and find-skills |
 | `emilkowalski/skills` | The recorded 12 skills |
 | `leonxlnx/taste-skill` | The recorded 13 skills; use declared names rather than source folder names |
 | `pbakaus/impeccable` | Shared-host skill, references and launcher |
 | `coreyhaines31/marketingskills` | video, social, analytics |
-| `affaan-m/ECC` | video-editing only |
+| `affaan-m/ECC` | video-editing; separate pinned references for selected audit, learning and retrieval adapters (`ecc` component) |
+| `affaan-m/agentshield` | Pinned `ecc-agentshield` npm package behind read-only `ai-config-audit`; no model analysis or runtime hooks |
 | `ScrapeCreators/social-media-research-skills` | trend-discovery only |
 | `obra/superpowers` | debugging, TDD, verification |
 | `typesafe-ai/skills` | Official guidance; no Jev inference service |
@@ -28,6 +43,7 @@ The follow-up read of local skill-lock metadata and role names confirmed 35 CLI-
 | `DeusData/codebase-memory-mcp` | Release binary/checksums and generated native integration |
 | `trailhq/Graft` | Published `@nanonets/graft` package, generated integration |
 | `microsoft/playwright-mcp` | Pinned npm package, isolated headless Chromium |
+| `h4ckf0r0day/obscura` | Optional `obscura` extraction CLI v0.2.7 with platform checksums and upstream skill; macOS/Linux/Windows x64; no daemon or default MCP registration |
 | `openai/plugins` | Official pinned Figma plugin, registered through a small generated local catalog |
 | `upstash/context7` | Default hosted documentation MCP for both clients; anonymous access |
 | `kaankiziltug/logo-design-skill` | Default global `logo-design`, complete provider scripts/catalog plus MIT and trademark notices |

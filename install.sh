@@ -2,6 +2,7 @@
 set -euo pipefail
 
 setup_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The shared skills manifest includes Unslop, Logo Design and PixelFX's Node runtime.
 # Help must never enter the default installation/bootstrap path.
 for setup_arg in "$@"; do
   case "$setup_arg" in
@@ -30,8 +31,15 @@ fi
 setup_python=python3
 if [[ "$setup_action" == install || "$setup_action" == sync ]]; then
   # `all` installs defaults; add optional tools with --only all,strix,skillui.
-  # `learning` installs ai-learn and ai-collaborate; custom/rules install Claude-led design guidance.
+  # `--only all,obscura` adds pinned web extraction; `--only obscura` installs it alone.
+  # `--only voice` installs pinned Handy + an offline multilingual model on a desktop.
+  # Speech-to-task guidance also ships with custom/rules; headless servers need no audio app.
+  # `custom` installs planning/debugging/design/review/release skills and scoped client routing.
+  # Obscura runs on demand with a global skill; Chromium remains the UI-test browser.
   # `quality` installs shared evaluation/testing CLIs without starting scans or servers.
+  # `ecc` adds static AI-config audits and reviewed learning/retrieval skills; no capture hooks.
+  # `learning` adds ai-learn: explicit agent practice, review/export and matched comparisons.
+  # ai-collaborate: Claude leads design through prose-only plans/reviews; Codex implements locally.
   # `agentreach` installs global research skills/CLIs; social accounts stay opt-in.
   # `openrig` installs the shared specialist-team runtime; agents start on demand.
   # Ponytail skills and the on-demand Graphify CLI are part of the default profile.
@@ -45,12 +53,20 @@ if [[ "$setup_action" == install || "$setup_action" == sync ]]; then
   # Validate against setup.py's canonical component list before package changes
   # whenever a compatible Python is already available.
   setup_validated=false
-  if command -v python3 >/dev/null && python3 -c 'import tomllib' >/dev/null 2>&1; then
-    python3 "$setup_root/setup.py" plan --home "$setup_home" --only "$setup_only" >/dev/null
+  setup_prerequisites="${setup_only//[[:space:]]/}"
+  setup_plan_args=(plan --home "$setup_home" --only "$setup_only")
+  if [[ "$setup_action" == sync ]]; then setup_plan_args+=(--sync); fi
+  setup_resolve_components() {
+    local setup_plan
+    setup_plan="$("$setup_python" "$setup_root/setup.py" "${setup_plan_args[@]}")"
+    setup_prerequisites="$(sed -n 's/^Components: //p' <<< "$setup_plan" | tr -d '[:space:]')"
+    [[ -n "$setup_prerequisites" ]] || { echo 'Installer plan returned no components.' >&2; return 1; }
     setup_validated=true
+  }
+  if command -v python3 >/dev/null && python3 -c 'import tomllib' >/dev/null 2>&1; then
+    setup_resolve_components
   fi
   setup_heavy=false
-  setup_prerequisites="${setup_only//[[:space:]]/}"
   case ",$setup_prerequisites," in
     *,all,*|*,runtime,*|*,blog,*|*,gstack,*|*,integrations,*|*,hermes,*) setup_heavy=true ;;
   esac
@@ -72,6 +88,13 @@ if [[ "$setup_action" == install || "$setup_action" == sync ]]; then
     if [[ "$EUID" != 0 ]]; then setup_sudo=(sudo); fi
     "${setup_sudo[@]}" apt-get update
     "${setup_sudo[@]}" apt-get install -y --no-install-recommends git curl ca-certificates python3 python3-venv
+    if [[ "$setup_validated" == false ]]; then setup_resolve_components; fi
+    case ",$setup_prerequisites," in
+      *,voice,*)
+        # Upstream Handy desktop libraries and clipboard utilities; no FUSE daemon required.
+        "${setup_sudo[@]}" apt-get install -y --no-install-recommends libgtk-layer-shell0 libopenblas0 xclip wl-clipboard
+        ;;
+    esac
     if [[ "$setup_heavy" == true ]]; then
       # Browser/blog libraries belong to the full runtime, not Context7 or CLI setup.
       "${setup_sudo[@]}" apt-get install -y --no-install-recommends \
@@ -100,7 +123,7 @@ if [[ "$setup_action" == install || "$setup_action" == sync ]]; then
   fi
   "$setup_python" -c 'import sys; assert sys.version_info >= (3,11), "Python 3.11+ required (Debian 12+ / Ubuntu 24.04+)"'
   if [[ "$setup_validated" == false ]]; then
-    "$setup_python" "$setup_root/setup.py" plan --home "$setup_home" --only "$setup_only" >/dev/null
+    setup_resolve_components
   fi
   setup_venv="$setup_home/.local/share/ai-setup/venv"
   if [[ ! -x "$setup_venv/bin/python" ]]; then "$setup_python" -m venv "$setup_venv"; fi
