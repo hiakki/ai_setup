@@ -265,7 +265,7 @@ class Hub:
             paths.update(('.local/share/ai-setup/git-hooks', '.local/state/ai-setup/library.json', '.gitconfig'))
             for name in ('AI_READY_PROJECTS.md', 'PROJECT_INSTRUCTIONS_TEMPLATE.md', 'CENTRAL_LIBRARY.md', 'ai-local.gitignore', 'WINDOWS.md'):
                 paths.add('.local/share/ai-setup/reference/' + name)
-        if set(selected) & {'rules', 'hub', 'hindsight'}:
+        if set(selected) & {'custom', 'rules', 'hub', 'hindsight'}:
             paths.update(('.codex/AGENTS.md', '.claude/CLAUDE.md'))
         if 'hindsight' in selected:
             paths.update(('.codex/config.toml', '.claude.json'))

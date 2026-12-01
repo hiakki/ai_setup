@@ -32,6 +32,7 @@ class HubTests(unittest.TestCase):
         (self.source / 'README.md').write_text('# Central docs\n')
         (self.source / 'docs/guide.md').write_text('# Version one\n')
         (self.source / 'config/example.md').write_text('Shared configuration reference\n')
+        (self.source / 'config/COORDINATED_DELIVERY.md').write_text('# Delivery guidance\nVersion one\n')
         shutil.copy2(ROOT / 'config/CENTRAL_ROUTING.md', self.source / 'config/CENTRAL_ROUTING.md')
         (self.source / 'manifest.json').write_text(json.dumps({'schema': 1, 'sources': [],
             'agent_wiki': {'url': 'https://github.com/onyx-dot-app/agent-wiki.git',
@@ -98,6 +99,27 @@ class HubTests(unittest.TestCase):
             self.assertIn('Version two', (home / '.agents/skills/example/SKILL.md').read_text())
         self.assertEqual(fingerprint(self.home / '.agents/skills/example'),
                          fingerprint(second / '.agents/skills/example'))
+
+    def test_custom_only_update_rollback_restores_both_client_instructions(self):
+        paths = [self.home / '.codex/AGENTS.md', self.home / '.claude/CLAUDE.md']
+        for path in paths:
+            path.write_text('Personal instructions\n' + path.read_text())
+        original = {path: path.read_bytes() for path in paths}
+        original_skill = fingerprint(self.home / '.agents/skills/example')
+        guidance = self.source / 'config/COORDINATED_DELIVERY.md'
+        guidance.write_text(guidance.read_text().replace('Version one', 'Version two'))
+        self.revise()
+
+        self.hub.update(str(self.source), 'main', 'custom')
+        for path in paths:
+            self.assertIn('Version two', path.read_text())
+            self.assertIn('Personal instructions', path.read_text())
+        self.hub.rollback()
+
+        for path in paths:
+            self.assertEqual(path.read_bytes(), original[path])
+        self.assertEqual(fingerprint(self.home / '.agents/skills/example'), original_skill)
+        self.setup(self.source, self.home, 'verify')
 
     def test_status_distinguishes_all_installed_from_shared_updates(self):
         state = self.hub.state()

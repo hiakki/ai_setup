@@ -1,16 +1,28 @@
 ---
 name: build-usable-apps
-description: Build or revise frontend UI with relevant visual references, coherent design tokens, purposeful motion, clear user states and browser-verified responsive interactions. Use for new apps, landing pages, redesigns, forms, dashboards and management screens; adapt to the product and preserve its existing design system.
+description: Build or revise frontend UI and evaluate logo directions through a project-specific design checkpoint, visual references, coherent tokens and browser-verified interactions. Use for new apps, landing pages, redesigns, branding, forms, dashboards and management screens; preserve the existing design system where appropriate.
 ---
 
 # Build usable apps
+
+**Claude leads design.** For UI/UX, branding, logos, layout and motion design,
+read global `cross-model-quality` and its `references/claude-led-design.md`.
+Obtain Claude's end-to-end plan, implement and verify one step locally, then
+consult Claude for explicit approval of that revision before dependent work.
+Rework requested changes; unavailable Claude or an unresolved verdict blocks
+the design gate unless the user explicitly overrides it. Small repairs use one
+scoped step. Codex retains repository access and actual visual/testing duties;
+send Claude only sanitized prose, never repository contents or screenshots.
 
 Make the intended task obvious, preserve work when something fails, and verify
 the rendered interaction. A polished screenshot, a shared button library and a
 large test count are each insufficient on their own.
 
-This skill is portable: keep this folder and its references together. It needs
-no particular framework, paid tool, provider, global configuration or agent team.
+Keep this folder and its references together. The design guidance is framework-
+independent; this user's required review workflow needs the configured Claude
+consultant and `cross-model-quality`. It does not require an agent team. Missing
+consultation blocks dependent design work as described above; do not call this a
+provider-free workflow.
 For an existing app, preserve its brand and useful components. For a new app,
 choose a coherent visual direction suited to its audience and establish its
 shared rules before implementing several independent pages.
@@ -20,6 +32,46 @@ For a new frontend, landing page or substantive visual improvement, read
 choosing the appearance. It covers reference selection, the first representative
 screen, component adaptation, motion and a rendered quality gate. Use the linked
 provider catalog selectively; a tiny UI repair does not need a research exercise.
+
+For multi-screen work or changed shared components, also read
+[design-delivery.md](references/design-delivery.md): map screens and relevant
+states, name contract owners and dependencies, verify the combined result and
+submit the current revision for Claude review. Use `coordinated-delivery` when
+implementation spans disciplines; keep one accountable lead and existing records.
+
+For generating screens, linked prototypes or visual sign-off, read
+[prototype-and-visual-review.md](references/prototype-and-visual-review.md).
+It covers the product brief, navigable journeys, tool timeouts without duplicate
+submission, and separate static and rendered checks. It is not a production-readiness
+certificate or a reason to replace the project's brand with a default SaaS style.
+
+For UI direction or logo selection, also check the
+[retained reel notes](references/ui-logo-reel-notes.md). Preserve every candidate,
+distinguish verified providers from unresolved links, and let the project select
+what fits. Reuse global capabilities; set up additional selected tools from their
+original providers through the central installer rather than copying local skills.
+
+Choose these additional global specialists when relevant:
+- `unslop`: audit and repair generic-looking UI, preserving the product and its brand.
+- `logo-design`: explore original logo directions and produce tested SVG assets.
+- `pixelfx`: render pixel-art effects and sprite sheets for a deliberately chosen
+  game, playful interaction or retro visual direction; not a default dashboard style.
+
+These are tools within the Claude-led workflow above, not substitute design leads.
+Treat upstream blanket style bans as suggestions subordinate to the user's chosen
+brand and direction. Preserve all candidates. Respect reduced motion, accessibility
+and performance; inspect rendered output before accepting it. PixelFX's bundled
+runtime lives beside its global SKILL.md: write outputs to the app, never into the
+managed skill, and use an app-owned copy for custom effect authoring, actor sheets
+and bulk sheet exports (these upstream writers can ignore output overrides).
+
+**Required design checkpoint:** for a new frontend, substantive visual redesign,
+or new/replaced logo, follow [design-checkpoint.md](references/design-checkpoint.md).
+Show three distinct project-specific directions, compare them with the same
+criteria in one score-sorted table, explain the selection, and visually verify
+the implemented result. Record evidence and any justified exception in the app's
+existing design record. Do not call the design complete with missing visual proof.
+Small repairs and an explicitly chosen design use the scoped path in that reference.
 
 When installed, use `development-quality` for app-owned Playwright/axe/visual
 checks and optional profiling or Storybook context. For React/Next performance

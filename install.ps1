@@ -7,6 +7,7 @@ param(
     # Ponytail skills and the on-demand Graphify CLI are installed by default.
     # Logo Design and all six Anti Slop skills use the shared pinned manifest.
     # Context Mode MCP (contextmode) is included too.
+    # learning installs native ai-learn.cmd and ai-collaborate.cmd; custom/rules install design guidance.
     # Quality CLIs and shared evaluation/testing guidance are included (quality).
     # Agent Reach research CLI/skill and OpenCLI are included (agentreach); no social login.
     # OpenRig (openrig) installs ai-team.cmd for SSH to a macOS/Linux execution host; no WSL.

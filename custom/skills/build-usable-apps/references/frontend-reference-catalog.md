@@ -1,5 +1,9 @@
 # Frontend reference catalog
 
+For UI and logo selection, also read the [retained seven-reel notebook](ui-logo-reel-notes.md).
+Keep all candidates; each project records its own fit and setup decision. Pending
+or unsuitable-for-one-project references remain available for future projects.
+
 Reviewed 17 October 2026 from two user-supplied reels and the linked provider
 pages. This is a curated navigation guide, not a benchmark or a copied provider
 library. Recheck availability, pricing and reuse rights before relying on a service.

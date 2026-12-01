@@ -1,6 +1,6 @@
 ---
 name: development-quality
-description: Evaluate coding agents or skills with real artifacts and independent checks; choose React performance/composition guidance, AST rules, API contract testing, browser accessibility/visual regression, Chrome performance profiling or explicit output compression. Use for improving development speed or output quality, setting up regression gates, and selecting these shared tools for an existing or new project.
+description: Verify changes and review readiness with revision-specific evidence, applicable-rule findings and independent checks. Evaluate or maintain reusable AI skills, and select structural/API/browser/performance checks. Use for testing, reviews, skill authoring and quality workflows; tool availability does not authorize scans or releases.
 ---
 
 # Development quality
@@ -11,6 +11,10 @@ scans, spend on model calls, start services or modify other applications.
 
 | Task | Read / use |
 |---|---|
+| Verify work, audit applicable rules or review readiness | [Evidence and review](references/evidence-and-review.md); distinguish tests, findings and release authorization |
+| Create, improve, publish or retire reusable skills/roles/rules | [Reusable artifacts](references/reusable-artifacts.md); validate triggers, dependencies and actual behavior |
+| Diagnose an unconfirmed defect before repair | `evidence-led-debugging`; production incident causality uses `sre-incident-investigation` |
+| Coordinate substantial implementation, ownership or handoffs | `coordinated-delivery`; use the existing project record and relevant checks below |
 | Evaluate a coding agent, skill or instruction change | [Agent evaluation](references/agent-evaluation.md), `promptfoo-evals`, `promptfoo-provider-setup` |
 | React/Next performance or reusable components | `vercel-react-best-practices`, `vercel-composition-patterns`; verify framework version in Context7 |
 | Accessible, responsive or visual UI checks | [Browser quality](references/browser-quality.md), `build-usable-apps` and the existing Playwright runner |

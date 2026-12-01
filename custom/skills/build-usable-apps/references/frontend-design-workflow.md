@@ -7,6 +7,16 @@ the resulting application works.
 
 ## Start with a direction the product can sustain
 
+Claude owns UI/UX design direction under global `cross-model-quality` and its
+`references/claude-led-design.md`. Codex consults for the full plan, implements
+one step and verifies it locally, then obtains Claude's scoped approval before
+dependent work. Keep sanitized consultation and actual visual evidence distinct.
+
+For new UI, a substantive visual redesign or a new/replaced logo, apply the
+[required design checkpoint](design-checkpoint.md) before expanding implementation.
+It defines the three-direction comparison, shared scoring and final visual proof;
+reference gathering below supplies inputs to that checkpoint.
+
 For an existing app, inspect its rendered screens, design tokens, shared controls
 and current design decisions first. Preserve useful conventions; change a visual
 system deliberately rather than inserting an unrelated template. For a new app,
@@ -17,6 +27,11 @@ Use the [provider catalog](frontend-reference-catalog.md) by need, not as a mand
 shopping list. Record the source URL, what to adopt/adapt/reject and why. If a source
 is unavailable, say so and use accessible sources or the existing app. Never claim
 to have inspected a page or video that was only named in search results.
+
+Also check the [retained UI/logo reel notebook](ui-logo-reel-notes.md). A rejection
+is only a project-specific choice: keep every central reference, including pending
+and overlapping ones, so another project can reconsider it. The notebook explains
+comparison criteria and setup from original providers after selecting a capability.
 
 Extract principles such as hierarchy, navigation, rhythm and interaction feedback;
 do not clone another site's branding, copy, artwork or entire composition. A design

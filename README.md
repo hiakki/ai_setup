@@ -17,6 +17,22 @@ both installers, with central routing instead of per-project rule copies.
 
 Browse the [custom skill catalog](custom/skills/README.md) to share or install an individual skill.
 
+[Verified agent learning](docs/VERIFIED_LEARNING.md) adds `ai-learn` and a global
+skill to the default macOS/Linux/native Windows installation. It runs bounded
+agent tasks, checks real artifacts, compares matched results and exports reviewed
+training conversations. Use installed Claude/Codex now or configure a self-hosted
+OpenAI-compatible tool-calling endpoint later. No model is silently trained, and
+private traces stay outside repositories. Existing machines can add it with
+`bash install.sh install --only learning` or `.\install.ps1 -Only learning`.
+
+[Cross-model quality](docs/CROSS_MODEL_QUALITY.md) extends that same component
+with `ai-collaborate`: Claude leads UI/UX and visual design; Codex implements one
+step at a time, verifies locally, obtains Claude's review and reworks it before
+advancing. Other domains use optional consultation. Only sanitized prose is sent;
+no repository contents, diffs
+or project access are shared. Codex reviews and verifies locally before retaining
+useful lessons. No project imports or new service are required.
+
 Maintain shared content once and reuse it across projects and machines with the
 [central AI hub](docs/CENTRAL_AI_HUB.md). The walkthrough covers the architecture,
 installation, central updates, contributions and rollback. Existing installations
@@ -171,7 +187,7 @@ ai-setup update                           # Fetch central revision; update insta
 ~/.local/share/ai-setup/venv/bin/python smoke.py  # Actual local graph/browser flows
 ```
 
-Default components: `runtime,skills,agents,custom,blog,gstack,integrations,graphify,context7,contextmode,quality,agentreach,openrig,rules,figma,hermes,entire,docs,hub`.
+Default components: `runtime,skills,agents,custom,blog,gstack,integrations,graphify,context7,contextmode,quality,learning,agentreach,openrig,rules,figma,hermes,entire,docs,hub`.
 
 [`openrig`](docs/OPENRIG.md) supplies a central lead and 13 specialist roles through
 `ai-team`, reusing shared skills for existing and new projects. macOS/Linux run

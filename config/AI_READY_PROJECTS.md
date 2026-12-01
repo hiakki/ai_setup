@@ -16,6 +16,12 @@ This authorizes onboarding the chosen directory. It does not authorize changing 
 
 ## What is already global, and what is per project
 
+For UI/UX and design work, use the global `cross-model-quality` skill and its
+`references/claude-led-design.md`: Claude provides the design plan and reviews
+each step; Codex implements and verifies locally before progressing. Global rule
+16 and the collaboration block apply to existing and new projects without local
+skill copies. Claude's prose-only approval does not replace actual visual checks.
+
 | Capability | Reuse globally | Project-specific work |
 | --- | --- | --- |
 | Shared skills | `~/.agents/skills`; Claude discovery links under `~/.claude/skills` | Choose the relevant skill; no project copies or links needed just to discover it |

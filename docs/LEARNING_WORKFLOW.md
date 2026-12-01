@@ -113,3 +113,18 @@ is complete or force an agent to capture every discussion. There is no backgroun
 transcript collector, sibling-repository crawler, scheduled sync or model
 retraining. Search proves discovery, not correct reuse. Existing cross-platform
 docs/rules/custom/hub installers distribute this guidance.
+
+## Verified agent practice and training preparation
+
+For measured agent improvement, use [the verified learning workflow](VERIFIED_LEARNING.md)
+and global `verified-agent-learning` skill. `ai-learn` keeps bounded task evidence
+and explicit dataset approvals in private user storage. It does not automatically
+publish conversations to this library, Hindsight or Agent Wiki, or train weights.
+Only reviewed reusable lessons should enter the central documentation workflow above.
+
+For real project work, [cross-model quality](CROSS_MODEL_QUALITY.md) supplies
+`ai-collaborate`: Codex keeps repository work local and consults Claude using only
+sanitized prose. Codex reviews changes, runs explicit verification and retains
+reviewed lessons in central private user storage. Recall
+these across local projects; export shareable lessons for the existing Hindsight/
+Agent Wiki MCP publication flow. Private case traces are not automatically synced.

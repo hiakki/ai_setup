@@ -1,0 +1,8 @@
+{
+  "driver": "claude",
+  "model": "REPLACE_WITH_AVAILABLE_CLAUDE_MODEL_ID",
+  "artifact": "REPLACE_WITH_PROVIDER_DEPLOYMENT",
+  "revision": "REPLACE_WITH_DEPLOYMENT_REVISION_OR_DATE",
+  "quantization": "provider-undisclosed",
+  "context_window": 8192
+}

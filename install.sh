@@ -30,6 +30,7 @@ fi
 setup_python=python3
 if [[ "$setup_action" == install || "$setup_action" == sync ]]; then
   # `all` installs defaults; add optional tools with --only all,strix,skillui.
+  # `learning` installs ai-learn and ai-collaborate; custom/rules install Claude-led design guidance.
   # `quality` installs shared evaluation/testing CLIs without starting scans or servers.
   # `agentreach` installs global research skills/CLIs; social accounts stay opt-in.
   # `openrig` installs the shared specialist-team runtime; agents start on demand.

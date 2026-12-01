@@ -16,7 +16,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_COMPONENTS = ('runtime', 'skills', 'agents', 'custom', 'blog', 'gstack', 'integrations',
-                      'graphify', 'context7', 'contextmode', 'quality', 'agentreach', 'openrig', 'rules', 'figma', 'hermes', 'entire', 'docs', 'hub')
+                      'graphify', 'context7', 'contextmode', 'quality', 'learning', 'agentreach', 'openrig', 'rules', 'figma', 'hermes', 'entire', 'docs', 'hub')
 OPTIONAL_COMPONENTS = ('strix', 'skillui', 'hindsight', 'agentwiki')
 COMPONENTS = DEFAULT_COMPONENTS + OPTIONAL_COMPONENTS
 SHARED_COMPONENTS = ('skills', 'agents', 'custom', 'graphify', 'rules', 'docs', 'hub', 'hindsight')
@@ -256,20 +256,32 @@ class Installer:
             return
         self.owned(target)
         target.parent.mkdir(parents=True, exist_ok=True)
+        backup = None
         if is_link(target):
             if getattr(target, 'is_junction', lambda: False)():
                 target.rmdir()
             else:
                 target.unlink()
-        if self.windows:
-            if source.is_dir():
-                # Junctions need neither elevation nor Windows Developer Mode.
-                import _winapi
-                _winapi.CreateJunction(str(source.resolve()), str(target))
+        elif target.exists():
+            # Another managed component may materialize the same discovery path.
+            # Ownership was checked above; retain its contents before linking it.
+            backup = self.state_dir / 'backups' / str(time.time_ns()) / target.relative_to(self.home)
+            backup.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+            target.rename(backup)
+        try:
+            if self.windows:
+                if source.is_dir():
+                    # Junctions need neither elevation nor Windows Developer Mode.
+                    import _winapi
+                    _winapi.CreateJunction(str(source.resolve()), str(target))
+                else:
+                    shutil.copy2(source, target)
             else:
-                shutil.copy2(source, target)
-        else:
-            target.symlink_to(source)
+                target.symlink_to(source)
+        except OSError:
+            if backup is not None and not target.exists() and not is_link(target):
+                backup.rename(target)
+            raise
         self.remember(target)
 
     def copy_tree(self, source, target, transform=None):
@@ -418,7 +430,16 @@ class Installer:
                 if not original.is_relative_to(source.resolve()) or not destination.is_relative_to(staged.resolve()):
                     raise ValueError('Supporting skill asset escapes its provider or destination')
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(original, destination)
+                if original.is_dir():
+                    for asset in original.rglob('*'):
+                        # Do not dereference directory links: their descendants
+                        # may escape even when the first target stays in source.
+                        if is_link(asset):
+                            raise ValueError(f'Supporting skill asset link may escape provider: {asset}')
+                    shutil.copytree(original, destination, dirs_exist_ok=True,
+                                    ignore=shutil.ignore_patterns('.git', '__pycache__', '*.pyc', '.DS_Store'))
+                else:
+                    shutil.copy2(original, destination)
             if entry.get('link_rewrites'):
                 p = staged / 'SKILL.md'
                 text = p.read_text(encoding='utf-8')
@@ -485,6 +506,9 @@ class Installer:
         for path in sorted(source.glob('*/SKILL.md')):
             meta, _ = metadata(path)
             self.install_skill(source, {'name': meta['name'], 'path': path.parent.name})
+        guidance = (ROOT / 'config/COORDINATED_DELIVERY.md').read_text(encoding='utf-8')
+        for path in (self.home / '.codex/AGENTS.md', self.home / '.claude/CLAUDE.md'):
+            self.merge_text(path, guidance, 'delivery')
 
     def hermes(self):
         from hermes_runtime import install
@@ -569,7 +593,7 @@ class Installer:
         if 'hermes' in checked:
             from hermes_runtime import verify
             verify(self)
-        for component in ('graphify', 'context7', 'contextmode', 'quality', 'agentreach', 'openrig', 'strix', 'skillui', 'hindsight', 'agentwiki', 'entire'):
+        for component in ('graphify', 'context7', 'contextmode', 'quality', 'learning', 'agentreach', 'openrig', 'strix', 'skillui', 'hindsight', 'agentwiki', 'entire'):
             if component in checked:
                 import importlib
                 importlib.import_module(component + '_runtime').verify(self)
@@ -661,7 +685,7 @@ def main():
             else:
                 from runtime import runtime, gstack, integrations, figma
             actions.update(runtime=runtime, gstack=gstack, integrations=integrations, figma=figma)
-        for component in ('graphify', 'context7', 'contextmode', 'quality', 'agentreach', 'openrig', 'strix', 'skillui', 'hindsight', 'agentwiki', 'entire'):
+        for component in ('graphify', 'context7', 'contextmode', 'quality', 'learning', 'agentreach', 'openrig', 'strix', 'skillui', 'hindsight', 'agentwiki', 'entire'):
             if component in selected:
                 import importlib
                 actions[component] = importlib.import_module(component + '_runtime').install

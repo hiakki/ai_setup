@@ -66,6 +66,8 @@ attributed/proposed evidence; do not reuse old provider prices or tuning values.
 
 ## References
 
+- Read [release-and-closeout.md](references/release-and-closeout.md) for candidate readiness, authorized execution, rollout observation, PR feedback and safe branch/worktree cleanup.
+
 - Read [deployment-contract.md](references/deployment-contract.md) for environment synchronization, command boundaries, and release evidence.
 - Read [central-container-builds.md](references/central-container-builds.md) for central CI/CD ownership, per-app manifests, shared Docker build profiles, image size and hardened runtime verification.
 - Read [service-release-and-retirement.md](references/service-release-and-retirement.md) for multi-repository deployment, worker handover, runtime resource ownership and legacy cleanup.

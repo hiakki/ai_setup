@@ -6,6 +6,53 @@
   },
   "sources": [
     {
+      "id": "unslop",
+      "url": "https://github.com/heydamir/unslop.git",
+      "revision": "620163eedb3529d9cd23a3994ed8d287d06f760d",
+      "sparse": [
+        "skills/unslop"
+      ],
+      "skills": [
+        {
+          "path": "skills/unslop",
+          "name": "unslop",
+          "extra_files": {
+            "LICENSE": "LICENSE"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pixelfx",
+      "url": "https://github.com/patch-gg/pixelfx.git",
+      "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+      "sparse": [
+        "skills/pixelfx",
+        "src",
+        "tools",
+        "docs"
+      ],
+      "skills": [
+        {
+          "path": "skills/pixelfx",
+          "name": "pixelfx",
+          "extra_files": {
+            "LICENSE": "LICENSE",
+            "NOTICE.md": "NOTICE.md",
+            "package.json": "package.json",
+            "src": "src",
+            "tools": "tools",
+            "docs": "docs"
+          },
+          "link_rewrites": {
+            "1. Work in a pixelfx checkout. If the working directory has no `tools/render.mjs`, clone one next to the\n   project: `git clone https://github.com/patch-gg/pixelfx`. No install step: the tools use only Node.": "1. The central installer supplies the pinned runtime beside this SKILL.md. Locate this skill under the user's `.agents/skills/pixelfx` directory (macOS/Linux/Windows); do not clone another copy per project. Run the tools with Node 18+ using absolute paths and `--out` pointing to an app-owned output directory. For new effects, copy the runtime into an authorized app-owned workspace first; never edit or generate records inside the managed global skill. No npm install is needed for rendering; gallery rebuilding is optional and needs upstream development dependencies.",
+            "2. Check it runs: `node tools/render.mjs fire/torch` writes `records/fire/torch/contact.png`.": "2. Check it runs from the skill directory: `node tools/render.mjs fire/torch --out <app-output-directory>` writes `<app-output-directory>/fire/torch/contact.png`. Only list/check and render with explicit `--out DIR` should use the managed global runtime directly. For ALL act, sheets, new, index, gallery-building or other writing tools below, first copy the runtime to an authorized app-owned workspace. At this pinned revision act --sheet ignores --out, act --out expects a FILE, and sheets has no --out support. Never run those writers inside the managed global skill.",
+            "Delete the drafts you didn't keep.": "Retain the drafts and selection rationale in the app's design record; do not delete candidates automatically."
+          }
+        }
+      ]
+    },
+    {
       "id": "agent-reach",
       "url": "https://github.com/Panniantong/Agent-Reach.git",
       "revision": "94f06c1969dfc1834001269d79d3ad0972d9dee6",

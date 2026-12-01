@@ -59,6 +59,171 @@ class InstallerTests(unittest.TestCase):
         self.run_setup('plan')
         self.assertFalse(self.home.exists())
 
+    def test_link_replaces_owned_directory_with_backup_and_repeats(self):
+        from setup import Installer, is_link
+        i = Installer(self.home, self.data)
+        source = self.home / '.agents/skills/example'
+        target = self.home / '.claude/skills/example'
+        i.copy_tree(self.source / 'skills/example', source)
+        i.copy_tree(source, target)
+        original = (target / 'SKILL.md').read_bytes()
+        i.link(target, source)
+        self.assertTrue(is_link(target))
+        self.assertEqual(target.resolve(), source.resolve())
+        backups = list((i.state_dir / 'backups').glob('*/.claude/skills/example/SKILL.md'))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual(backups[0].read_bytes(), original)
+        i.link(target, source)
+        self.assertEqual(len(list((i.state_dir / 'backups').glob('*/.claude/skills/example/SKILL.md'))), 1)
+
+    def test_link_preserves_edited_owned_directory(self):
+        from setup import Installer, is_link
+        i = Installer(self.home, self.data)
+        source = self.home / '.agents/skills/example'
+        target = self.home / '.claude/skills/example'
+        i.copy_tree(self.source / 'skills/example', source)
+        i.copy_tree(source, target)
+        (target / 'SKILL.md').write_text('Personal changes\n')
+        with self.assertRaisesRegex(ValueError, 'Preserving unmanaged or locally edited path'):
+            i.link(target, source)
+        self.assertFalse(is_link(target))
+        self.assertEqual((target / 'SKILL.md').read_text(), 'Personal changes\n')
+
+    def test_link_failure_restores_owned_directory(self):
+        from unittest.mock import patch
+        from setup import Installer, is_link
+        i = Installer(self.home, self.data)
+        i.windows = False  # Inject failure before any platform-specific link creation.
+        source = self.home / '.agents/skills/example'
+        target = self.home / '.claude/skills/example'
+        i.copy_tree(self.source / 'skills/example', source)
+        i.copy_tree(source, target)
+        original = (target / 'SKILL.md').read_bytes()
+        with patch.object(Path, 'symlink_to', side_effect=OSError('Link unavailable')):
+            with self.assertRaisesRegex(OSError, 'Link unavailable'):
+                i.link(target, source)
+        self.assertFalse(is_link(target))
+        self.assertEqual((target / 'SKILL.md').read_bytes(), original)
+        i.owned(target)
+
+    def test_learning_guidance_and_custom_skill_transition_repeats(self):
+        from unittest.mock import patch
+        from setup import Installer, is_link
+        import learning_runtime
+        fixture = self.root / 'learning source'
+        for name in learning_runtime.SKILLS:
+            skill = fixture / 'custom/skills' / name
+            skill.mkdir(parents=True)
+            (skill / 'SKILL.md').write_text(f'---\nname: {name}\ndescription: Fixture\n---\nGuidance\n')
+        for source in learning_runtime.GUIDANCE.values():
+            path = fixture / source
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('Fixture instructions\n')
+        i = Installer(self.home, self.data)
+        target = self.home / '.claude/skills/cross-model-quality'
+        with patch.object(learning_runtime, 'ROOT', fixture):
+            for _ in range(2):
+                learning_runtime.install_guidance(i)
+                self.assertFalse(is_link(target))
+                i.install_skill(fixture / 'custom/skills',
+                                {'name': 'cross-model-quality', 'path': 'cross-model-quality'})
+                self.assertTrue(is_link(target))
+                self.assertEqual((target / 'SKILL.md').read_bytes(),
+                                 (fixture / 'custom/skills/cross-model-quality/SKILL.md').read_bytes())
+
+    def test_custom_delivery_routing_preserves_rules_and_detects_edits(self):
+        import shutil
+        from unittest.mock import patch
+        from setup import Installer
+        fixture = self.root / 'central checkout'
+        skills = ('coordinated-delivery', 'evidence-led-debugging', 'build-usable-apps',
+                  'development-quality', 'reliable-web-app-operations')
+        for skill in skills:
+            shutil.copytree(REPO / 'custom/skills' / skill,
+                            fixture / 'custom/skills' / skill)
+        (fixture / 'config').mkdir()
+        shutil.copy2(REPO / 'config/COORDINATED_DELIVERY.md', fixture / 'config/COORDINATED_DELIVERY.md')
+        configs = [self.home / '.codex/AGENTS.md', self.home / '.claude/CLAUDE.md']
+        for config in configs:
+            config.parent.mkdir(parents=True)
+            config.write_text('Keep my team rules.\n')
+        i = Installer(self.home, {'sources': []})
+        with patch('setup.ROOT', fixture):
+            i.custom()
+            before = [p.read_bytes() for p in configs]
+            for p in configs:
+                self.assertIn('Keep my team rules.', p.read_text())
+                self.assertEqual(p.read_text().count('<!-- ai-setup:delivery:start -->'), 1)
+            self.assertTrue((self.home / '.agents/skills/coordinated-delivery/references/handoffs.md').is_file())
+            # Newly referenced workflows and evals must reach both clients intact.
+            for skill in skills:
+                source = fixture / 'custom/skills' / skill
+                for artifact in source.rglob('*'):
+                    if artifact.is_file():
+                        for client in ('.agents', '.claude'):
+                            installed = self.home / client / 'skills' / skill / artifact.relative_to(source)
+                            self.assertEqual(installed.read_bytes(), artifact.read_bytes())
+            i.custom()
+            self.assertEqual([p.read_bytes() for p in configs], before)
+            # A legitimate central update replaces only its managed block.
+            guidance = fixture / 'config/COORDINATED_DELIVERY.md'
+            guidance.write_text(guidance.read_text() + '\nUpdated central guidance.\n')
+            i.custom()
+            self.assertIn('Updated central guidance.', configs[0].read_text())
+            edited = configs[0].read_text().replace('Updated central guidance.', 'Personal override.')
+            configs[0].write_text(edited)
+            with self.assertRaisesRegex(ValueError, 'Preserving changed managed block'):
+                i.custom()
+            self.assertEqual(configs[0].read_text(), edited)
+
+    def test_supporting_directory_is_installed_and_repeats(self):
+        from setup import Installer
+        runtime = self.source / 'runtime'
+        runtime.mkdir()
+        (runtime / 'render.mjs').write_text('export const ready = true;\n')
+        i = Installer(self.home, self.data)
+        entry = dict(self.data['sources'][0]['skills'][0], extra_files={'runtime': 'runtime'})
+        for _ in range(2):
+            i.install_skill(self.source, entry)
+            self.assertEqual((self.home / '.agents/skills/example/runtime/render.mjs').read_bytes(),
+                             (runtime / 'render.mjs').read_bytes())
+        installed = self.home / '.agents/skills/example/runtime/render.mjs'
+        installed.write_text('personal change')
+        with self.assertRaises(Exception):
+            i.install_skill(self.source, entry)
+        self.assertEqual(installed.read_text(), 'personal change')
+
+    @unittest.skipIf(os.name == 'nt', 'Creating symlinks requires Windows privileges')
+    def test_supporting_directory_rejects_escape(self):
+        from setup import Installer
+        runtime = self.source / 'runtime'
+        runtime.mkdir()
+        outside = self.root / 'private.txt'
+        outside.write_text('private')
+        (runtime / 'escape').symlink_to(outside)
+        i = Installer(self.home, self.data)
+        entry = dict(self.data['sources'][0]['skills'][0], extra_files={'runtime': 'runtime'})
+        with self.assertRaisesRegex(ValueError, 'escape'):
+            i.install_skill(self.source, entry)
+        self.assertFalse((self.home / '.agents/skills/example').exists())
+
+    @unittest.skipIf(os.name == 'nt', 'Creating symlinks requires Windows privileges')
+    def test_supporting_directory_rejects_nested_link_escape(self):
+        from setup import Installer
+        runtime = self.source / 'runtime'
+        runtime.mkdir()
+        sibling = self.source / 'sibling'
+        sibling.mkdir()
+        outside = self.root / 'private.txt'
+        outside.write_text('private')
+        (sibling / 'nested').symlink_to(outside)
+        (runtime / 'internal-link').symlink_to(sibling, target_is_directory=True)
+        i = Installer(self.home, self.data)
+        entry = dict(self.data['sources'][0]['skills'][0], extra_files={'runtime': 'runtime'})
+        with self.assertRaisesRegex(ValueError, 'escape'):
+            i.install_skill(self.source, entry)
+        self.assertFalse((self.home / '.agents/skills/example').exists())
+
     def test_existing_sparse_provider_expands_at_same_revision(self):
         from setup import Installer
         i = Installer(self.home, self.data)

@@ -5,8 +5,10 @@ For new frontends and substantial existing-app UI work, use the globally install
 existing workflow, recovery and browser-verification guidance.
 
 - [Skill entrypoint](../custom/skills/build-usable-apps/SKILL.md)
+- [Required UI/logo design checkpoint](../custom/skills/build-usable-apps/references/design-checkpoint.md): three rendered directions, a score-sorted comparison using common criteria, a justified selection and visual verification of the implemented result. Small repairs and explicitly selected designs have a scoped path.
 - [Design workflow and acceptance gate](../custom/skills/build-usable-apps/references/frontend-design-workflow.md)
 - [Provider catalog and reel provenance](../custom/skills/build-usable-apps/references/frontend-reference-catalog.md)
+- [All seven UI/logo reel notes and project selection/setup guidance](../custom/skills/build-usable-apps/references/ui-logo-reel-notes.md) — reviewed 24 November 2026 through complete local audio transcription and sampled video frames; includes six skill providers, four effects, HorizonX, logo design, ten styles and setup choices. Exact attribution limits remain marked; no new provider installation is implied.
 - [Anti Slop quality checks and integration](ANTISLOP.md): six upstream skills for
   targeted UI, copy, accessibility, responsive-layout and comment review.
 
@@ -21,6 +23,35 @@ Max as a local reference skill; it does not install Refero MCP, Motion or 21st.d
 into every project. Paid live research is optional. Globally installed design and
 animation skills are selected by task; application libraries belong in the
 application that needs them.
+
+## Required checkpoint — 24 November 2026
+
+**26 November successor: Claude leads design.** Global rule 16 and the
+`cross-model-quality` skill now require Claude's end-to-end UI/UX/design plan and
+explicit approval of each implemented revision before dependent work. Codex
+implements, uses Figma/browser tools and verifies actual renders locally. Read
+[the canonical workflow](../custom/skills/cross-model-quality/references/claude-led-design.md).
+Claude receives sanitized prose only; its verdict does not establish direct
+visual review. Small repairs use one scoped step. Unavailable Claude or unresolved
+findings block the gate; self-review and optional specialist reviews cannot waive
+it. The earlier checkpoint below still defines alternatives, scoring and evidence.
+
+Global rule 16 routes new/substantially redesigned UI and new/replaced logos into
+the checkpoint above. Existing UI Designer, UI Finish-Gate Reviewer, Brand Guardian
+and Visual Storyteller roles cover concept and review work; Logo Design, UI UX Pro
+Max, Anti Slop and Emil's design skills are already selected by the manifest.
+No additional provider is needed to establish this checkpoint. The reel notebook
+retains every candidate for project-specific selection; effect libraries and paid
+asset services are not installed indiscriminately.
+
+The existing `custom` and `rules` installer components distribute the complete
+skill folder and global rule through both `install.sh` and native `install.ps1`.
+Fresh machines also use `skills,agents` for the manifest's upstream providers.
+No project import or copied local skill is needed. Existing sessions may need a
+new session to load refreshed global guidance. Installation does not force every
+AI client to obey a rule, generate designs without a task, or prove better output.
+The checkpoint requires real previews, a transparent comparison and rendered
+verification on each substantial design task; report missing evidence honestly.
 
 ## Reviewed additions — 19 October 2026
 
@@ -182,3 +213,48 @@ private project assets, transcripts or credentials.
 Review status: guidance derived from inspected references, not a controlled UI
 quality benchmark. Record each app's actual design decisions and acceptance
 evidence in that app. Capture new generic failure lessons in the existing skill.
+# Unslop, Logo Design and PixelFX
+
+The shared `skills` component installs these upstream providers for Codex
+(`~/.agents/skills`) and Claude Code (`~/.claude/skills`). `custom` installs the
+selection guidance in `build-usable-apps`. Existing and new projects need no local
+skill copies. Claude remains the design lead; provider style preferences do not
+override the selected brand, retained candidates or accessibility requirements.
+
+| Skill | Purpose | Pinned upstream revision |
+| --- | --- | --- |
+| [Unslop](https://github.com/heydamir/unslop) | Audit and improve generic-looking interfaces | `620163eedb3529d9cd23a3994ed8d287d06f760d` |
+| [Logo Design](https://github.com/kaankiziltug/logo-design-skill) | Logo exploration, original SVG assets and validation | `0ecf52e9a4b3ac92b714f7cc6e3148ab8c774134` |
+| [PixelFX](https://github.com/patch-gg/pixelfx) | Pixel-art effects, sprite animation and export | `5294518ce7c72e48b6100a744596e0acf57f2826` |
+
+Sources and licenses are downloaded from the providers, not cached in this Git
+repository. Unslop's CC BY 4.0 attribution is retained. PixelFX's MIT license and
+NOTICE accompany its runtime. Logo Design retains its license and trademark notice.
+The installer supports provider-level files and directories through `extra_files`
+(source path to installed destination); escaping paths/links are rejected.
+
+PixelFX rendering requires Node 18+, included by the normal setup prerequisites.
+It needs no npm install for PNG/contact-sheet/sprite-sheet rendering. FFmpeg is
+optional for GIF/MP4; gallery rebuilding needs upstream dev dependencies and is
+not installed here. Use absolute tool paths or run from the installed skill folder,
+passing `--out DIR` to an app-owned output directory for `render.mjs`. Only
+list/check and rendering with explicit output destinations run directly against
+the managed runtime. Use an app-owned runtime copy for actor exports, bulk sheets,
+custom authoring and other writers: `act --sheet` ignores `--out`, ordinary
+`act --out` takes a filename, and `sheets.mjs` has no output override at this pin.
+Never mutate the managed global runtime. Unslop's core audit is
+instruction-only; optional snapshot/story tools need Playwright, and story video
+also needs FFmpeg. No browser downloads or publishing service run during skill setup.
+
+Both `install.sh` (macOS/Linux) and `install.ps1` (native Windows) delegate skill
+installation to the same Python installer and manifest. Use their existing
+`skills,custom,docs` component selection when syncing; normal full installs include
+these components. Reopen clients if their current session caches the skill catalog.
+Installation enables discovery, not guaranteed automatic selection or design quality.
+
+Verified on macOS on 30 November 2026: fresh and repeated installation with paths
+containing spaces, both client skill locations, provider pins/licenses, PixelFX
+contact-sheet and PNG/JSON sprite export plus its effect checker, and Logo Design
+SVG exports. Native Windows/Linux execution and optional Unslop snapshot/story
+video flows were not tested in this change. The installer regression suite also
+covers preserving edits and rejecting direct/nested supporting-asset links.

@@ -119,6 +119,8 @@ def check_runtime(i, report_file):
         run([sys.executable, ROOT / 'tests/check_design_context.py', '--home', i.home], env=i.env)
     if 'quality' in i.state['completed']:
         run([sys.executable, ROOT / 'tests/check_quality.py', '--home', i.home], env=i.env)
+    if 'learning' in i.state['completed']:
+        run([sys.executable, ROOT / 'tests/check_learning.py', '--home', i.home], env=i.env)
     if 'agentreach' in i.state['completed']:
         run([sys.executable, ROOT / 'tests/check_agentreach.py', '--home', i.home], env=i.env)
     fixture = i.state_dir / 'smoke-fixture'
